@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse curated collections from The Assets Gallery.">
+  <title>Collections — The Assets Gallery</title>
+  <link rel="canonical" href="/collections.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/global.css">
+</head>
+<body class="catalog-page">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="checkout-header">
+    <a class="nav-logo" href="/" aria-label="The Assets Gallery home"><img src="/assets/images/logo/brand-logo.jpeg" alt="The Assets Gallery"></a>
+    <nav class="catalog-nav" aria-label="Store navigation">
+      <a data-nav="home" href="/">Home</a>
+      <a data-nav="shop" href="/catalog.html">Shop all</a>
+      <a data-nav="categories" href="/catalog.html#categories">Categories</a>
+      <a data-nav="collections" href="/collections.html">Collections</a>
+      <a data-nav="story" href="/#story">Our story</a>
+      <a data-nav="contact" href="/contact.html">Contact</a>
+      <a data-nav="wishlist" href="/wishlist.html">Wishlist</a>
+      <a data-nav="bag" href="/cart.html">Bag</a>
+      <a data-nav="account" href="/account.html">Account</a>
+    </nav>
+  </header>
+  <main id="main" class="catalog-layout">
+    <p class="eyebrow"><a href="/">The Assets Gallery</a> / The collection index</p>
+    <section class="collections-masthead">
+      <div>
+        <p class="eyebrow">Curated worlds</p>
+        <h1>Collections<br><em>with a point of view.</em></h1>
+        <p class="catalog-description">Distinct themes, thoughtfully gathered. Find the pieces that speak to your space and your story.</p>
+        <a class="collection-browse-link" href="/catalog.html">Explore all pieces <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="collections-masthead-art" aria-hidden="true"><span>THE<br>GALLERY<br>EDIT</span></div>
+    </section>
+    <section class="collection-index" aria-labelledby="collectionIndexTitle">
+      <div class="collection-index-heading">
+        <div><p class="eyebrow">Discover something meaningful</p><h2 id="collectionIndexTitle">The collection index</h2></div>
+        <p>Each collection brings together objects selected for their form, character and lasting presence.</p>
+      </div>
+      <div class="collection-grid collection-archive-grid" id="collectionsGrid" aria-live="polite"></div>
+      <div class="collection-empty-state" id="collectionsEmpty" hidden>
+        <p class="eyebrow">The gallery is growing</p>
+        <h2>New collections are on the way.</h2>
+        <a class="collection-browse-link" href="/catalog.html">Browse available pieces <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+    <p class="catalog-message" id="collectionsMessage" role="status" aria-live="polite"></p>
+  </main>
+  <footer class="catalog-footer"><a href="/shipping.html">Shipping</a><a href="/returns.html">Returns</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a></footer>
+  <script src="/js/icons.js"></script>
+  <script type="module" src="/js/store-nav.js"></script>
+  <script type="module" src="/js/collections.js"></script>
+</body>
+</html>

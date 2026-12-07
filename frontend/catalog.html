@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore available collectibles and decor from The Assets Gallery.">
+  <title>Shop the Gallery — The Assets Gallery</title>
+  <link rel="canonical" href="/catalog.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/global.css">
+</head>
+<body class="catalog-page">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="checkout-header">
+    <a class="nav-logo" href="/" aria-label="The Assets Gallery home"><img src="/assets/images/logo/brand-logo.jpeg" alt="The Assets Gallery"></a>
+    <nav class="catalog-nav" aria-label="Store navigation">
+      <a data-nav="home" href="/">Home</a>
+      <a data-nav="shop" href="/catalog.html">Shop all</a>
+      <a data-nav="categories" href="/catalog.html#categories">Categories</a>
+      <a data-nav="collections" href="/collections.html">Collections</a>
+      <a data-nav="story" href="/#story">Our story</a>
+      <a data-nav="contact" href="/contact.html">Contact</a>
+      <a data-nav="wishlist" href="/wishlist.html">Wishlist</a>
+      <a data-nav="bag" href="/cart.html">Bag</a>
+      <a data-nav="account" href="/account.html">Account</a>
+    </nav>
+  </header>
+  <main id="main" class="catalog-layout">
+    <p class="eyebrow"><a href="/">The Assets Gallery</a> / Shop</p>
+    <section class="catalog-masthead" aria-labelledby="catalogTitle">
+      <div class="catalog-masthead-copy">
+        <p class="eyebrow" id="catalogEyebrow">The gallery edit</p>
+        <h1 id="catalogTitle">Shop the gallery</h1>
+        <p id="catalogDescription" class="catalog-description">Considered pieces, available to collect.</p>
+      </div>
+      <div class="catalog-masthead-art" aria-hidden="true">
+        <span class="catalog-masthead-monogram">AG</span>
+        <img id="catalogFeatureImage" alt="">
+        <span class="catalog-masthead-caption">Objects of distinction</span>
+      </div>
+    </section>
+    <section id="categories" class="category-browser" aria-labelledby="categoryBrowserTitle">
+      <div class="category-browser-heading">
+        <div><p class="eyebrow">Find your piece</p><h2 id="categoryBrowserTitle">Browse categories</h2></div>
+        <span>Explore the gallery by subject</span>
+      </div>
+      <div id="categoryChips" class="category-chip-list" aria-live="polite"></div>
+    </section>
+    <form class="catalog-filters" id="catalogFilters">
+      <label>Search<input name="q" type="search" placeholder="Search products"></label>
+      <label>Category<select name="category"><option value="">All categories</option></select></label>
+      <label>Collection<select name="collection"><option value="">All collections</option></select></label>
+      <label>Minimum price<input name="minPrice" type="number" min="0" step="1" inputmode="numeric"></label>
+      <label>Maximum price<input name="maxPrice" type="number" min="0" step="1" inputmode="numeric"></label>
+      <label>Sort<select name="sort">
+        <option value="">Featured order</option>
+        <option value="newest">Newest</option>
+        <option value="price_asc">Price: low to high</option>
+        <option value="price_desc">Price: high to low</option>
+        <option value="popular">Popularity</option>
+      </select></label>
+      <button class="admin-secondary" type="reset">Clear filters</button>
+    </form>
+    <p class="catalog-results" id="catalogResults" aria-live="polite"></p>
+    <div class="product-grid catalog-product-grid" id="catalogProducts" aria-live="polite"></div>
+    <p class="catalog-empty" id="catalogEmpty" hidden>No products match those filters yet.</p>
+    <button class="admin-secondary catalog-load-more" id="catalogLoadMore" type="button" hidden>Load more</button>
+    <p class="catalog-message" id="catalogMessage" role="status" aria-live="polite"></p>
+  </main>
+  <footer class="catalog-footer">
+    <a href="/shipping.html">Shipping</a><a href="/returns.html">Returns</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a>
+  </footer>
+  <script src="/js/icons.js"></script>
+  <script type="module" src="/js/store-nav.js"></script>
+  <script type="module" src="/js/catalog.js"></script>
+</body>
+</html>

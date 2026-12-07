@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Sign in or create your account at The Assets Gallery.">
+  <title>Your Account — The Assets Gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/global.css">
+</head>
+<body class="account-page">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="checkout-header">
+    <a class="nav-logo" href="/" aria-label="The Assets Gallery home"><img src="/assets/images/logo/brand-logo.jpeg" alt="The Assets Gallery"></a>
+    <nav class="catalog-nav" aria-label="Store navigation">
+      <a data-nav="home" href="/">Home</a><a data-nav="shop" href="/catalog.html">Shop all</a>
+      <a data-nav="categories" href="/catalog.html#categories">Categories</a><a data-nav="collections" href="/collections.html">Collections</a>
+      <a data-nav="story" href="/#story">Our story</a><a data-nav="contact" href="/contact.html">Contact</a>
+      <a data-nav="wishlist" href="/wishlist.html">Wishlist</a><a data-nav="bag" href="/cart.html">Bag</a>
+      <a data-nav="account" href="/account.html">Account</a>
+    </nav>
+  </header>
+  <main id="main" class="account-card">
+    <p class="eyebrow">A more personal gallery</p>
+    <h1>Your account</h1>
+    <div class="account-tabs" role="tablist">
+      <button class="account-tab selected" type="button" data-form="loginForm">Sign in</button>
+      <button class="account-tab" type="button" data-form="registerForm">Create account</button>
+    </div>
+    <p class="account-message" role="status" aria-live="polite"></p>
+    <form id="loginForm" class="account-form">
+      <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <a class="account-help-link" href="/password-reset.html">Forgot your password?</a>
+      <button class="gold-button" type="submit">Sign in <i data-lucide="arrow-right"></i></button>
+    </form>
+    <form id="registerForm" class="account-form" hidden>
+      <label>Your name<input name="name" autocomplete="name" required></label>
+      <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+      <label>Phone number<input name="phone" type="tel" autocomplete="tel" required></label>
+      <label>Password <span class="field-hint">(at least 8 characters)</span><input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="gold-button" type="submit">Create account <i data-lucide="arrow-right"></i></button>
+    </form>
+    <section id="accountDetails" hidden>
+      <p class="eyebrow">Your collector profile</p>
+      <div class="account-heading-row"><h2>Account details</h2><button id="accountSignOut" class="admin-secondary" type="button">Sign out</button></div>
+      <section id="emailVerification" class="account-verification" hidden>
+        <p id="emailVerificationStatus" class="account-message">Please verify your email address.</p>
+        <button id="resendVerification" class="admin-secondary" type="button">Resend verification email</button>
+      </section>
+      <p class="account-message" id="profileMessage" role="status" aria-live="polite"></p>
+      <form id="profileForm" class="account-form">
+        <label>Your name<input name="name" autocomplete="name" required></label>
+        <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+        <label>Current password <span class="field-hint">(required only to change email)</span><input name="currentPassword" type="password" autocomplete="current-password"></label>
+        <label>Phone number<input name="phone" type="tel" autocomplete="tel" required></label>
+        <label>Street address<input name="address" autocomplete="street-address"></label>
+        <div class="field-pair">
+          <label>City<input name="city" autocomplete="address-level2"></label>
+          <label>Postal code<input name="postalCode" autocomplete="postal-code"></label>
+        </div>
+        <label>Country<input name="country" autocomplete="country-name"></label>
+        <button class="gold-button" type="submit">Update details <i data-lucide="save"></i></button>
+      </form>
+      <section class="account-password" aria-labelledby="accountPasswordTitle">
+        <h2 id="accountPasswordTitle">Change password</h2>
+        <p id="passwordMessage" class="account-message" role="status" aria-live="polite"></p>
+        <form id="passwordForm" class="account-form">
+          <label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+          <label>New password <span class="field-hint">(8 to 72 characters)</span><input name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+          <label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+          <button class="gold-button" type="submit">Change password <i data-lucide="save"></i></button>
+        </form>
+      </section>
+      <section class="account-addresses" aria-labelledby="accountAddressesTitle">
+        <h2 id="accountAddressesTitle">Saved delivery addresses</h2>
+        <p id="addressesMessage" class="account-message" role="status" aria-live="polite"></p>
+        <div id="addressesList"></div>
+        <form id="addressForm" class="account-form">
+          <h3 id="addressFormTitle">Add an address</h3>
+          <input name="addressId" type="hidden">
+          <label>Address label<input name="label" placeholder="Home, work..." maxlength="50" required></label>
+          <label>Recipient name<input name="name" autocomplete="name" required></label>
+          <label>Phone number<input name="phone" type="tel" autocomplete="tel" required></label>
+          <label>Street address<input name="address" autocomplete="street-address" required></label>
+          <div class="field-pair">
+            <label>City<input name="city" autocomplete="address-level2" required></label>
+            <label>Postal code<input name="postalCode" autocomplete="postal-code" required></label>
+          </div>
+          <label>Country<input name="country" autocomplete="country-name" value="Pakistan" required></label>
+          <label class="account-checkbox"><input name="isDefault" type="checkbox"> Use as default address</label>
+          <button class="gold-button" type="submit">Save address</button>
+          <button id="cancelAddressEdit" class="admin-secondary" type="button" hidden>Cancel edit</button>
+        </form>
+      </section>
+      <section id="accountOrders" class="account-orders" aria-labelledby="accountOrdersTitle">
+        <h2 id="accountOrdersTitle">My orders</h2>
+        <p id="ordersMessage" class="account-message" role="status" aria-live="polite">Loading your orders…</p>
+        <div id="ordersList"></div>
+      </section>
+      <a class="account-admin-link" href="/admin.html" hidden>Open administrator panel</a>
+    </section>
+  </main>
+  <script src="/js/icons.js"></script>
+  <script type="module" src="/js/store-nav.js"></script>
+  <script type="module" src="/js/account.js"></script>
+</body>
+</html>

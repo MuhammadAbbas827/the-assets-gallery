@@ -1,0 +1,14 @@
+node_modules/
+.netlify/
+.env
+.env.*
+!.env.example
+backend/database/*.db
+backend/database/*.db-*
+backend/database/*.sqlite*
+frontend/uploads/
+*.log
+.DS_Store
+Thumbs.db
+
+scripts/repair-shipping-settings.js

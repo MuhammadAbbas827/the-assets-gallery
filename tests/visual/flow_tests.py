@@ -1,0 +1,363 @@
+"""End-to-end UI flow tests against the stateful local mock API (tests/visual/mock-server.js). No live service is contacted.
+Every check drives real frontend code (typing, clicking, submitting) and asserts on what the page shows AND on the mock's state.
+Run: node tests/visual/mock-server.js &  then  python3 tests/visual/flow_tests.py"""
+import json, sys, urllib.request, re
+from playwright.sync_api import sync_playwright
+BASE = 'http://localhost:4173'
+results = []
+VIOLATION_HOOK = "document.addEventListener('securitypolicyviolation', e => console.error('CSP VIOLATION ' + e.violatedDirective + ' ' + e.blockedURI))"
+PNG = bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0000003010100c9fe92ef0000000049454e44ae426082')
+def mock(path, body=None):
+    req = urllib.request.Request(BASE + path, data=json.dumps(body).encode() if body is not None else None, headers={'Content-Type': 'application/json'}, method='POST' if body is not None else 'GET')
+    return json.load(urllib.request.urlopen(req))
+def check(name, ok, detail=''):
+    results.append((name, bool(ok))); print(('PASS ' if ok else 'FAIL ') + name + ((' - ' + str(detail)) if detail and not ok else ''))
+def token(pg, t):
+    pg.goto(BASE + '/not-found.html'); pg.evaluate("t => { localStorage.clear(); sessionStorage.clear(); if (t) localStorage.setItem('tag-auth-token', t); }", t)
+def text(pg, sel): return pg.inner_text(sel).replace('\xa0', ' ')
+def fill_checkout(pg, **over):
+    d = dict(email='buyer@example.test', name='Buyer One', phone='03001112222', address='12 Test Road', city='Karachi', postalCode='75500'); d.update(over)
+    for k, v in d.items(): pg.fill(f'#checkoutForm [name={k}]', v)
+def add_to_cart(pg, product_slug, qty=1):
+    pg.goto(f'{BASE}/products/{product_slug}', wait_until='networkidle')
+    if qty != 1: pg.fill('#productQuantity, input[type=number]', str(qty))
+    pg.click('#productAdd'); pg.wait_for_timeout(500)
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    def new_page(width=1280, **kw):
+        ctx = b.new_context(viewport={'width': width, 'height': 900}, **kw); ctx.add_init_script(VIOLATION_HOOK); pg = ctx.new_page()
+        pg.violations = []; pg.errors = []
+        pg.on('console', lambda m: pg.violations.append(m.text) if 'CSP VIOLATION' in m.text else None)
+        pg.on('pageerror', lambda e: pg.errors.append(str(e)))
+        pg.on('dialog', lambda d: d.accept())
+        return pg
+    mock('/__mock/reset', {})
+
+    # ================= CUSTOMER REGISTRATION =================
+    pg = new_page(); pg.goto(BASE + '/account.html', wait_until='networkidle')
+    pg.click('.account-tab[data-form=registerForm]')
+    check('registration: form switches from sign-in to create-account', pg.locator('#registerForm').is_visible() and not pg.locator('#loginForm').is_visible())
+    pg.fill('#registerForm [name=name]', 'New Collector'); pg.fill('#registerForm [name=email]', 'customer@example.test'); pg.fill('#registerForm [name=phone]', '03005550000'); pg.fill('#registerForm [name=password]', 'LongEnough123')
+    pg.click('#registerForm button[type=submit]'); pg.wait_for_timeout(500)
+    check('registration: duplicate email is rejected with the server message and no session is created', 'already exists' in text(pg, '.account-message') and pg.evaluate("localStorage.getItem('tag-auth-token')") is None)
+    pg.fill('#registerForm [name=email]', 'new.collector@example.test'); pg.fill('#registerForm [name=phone]', 'not-a-phone')
+    pg.evaluate("document.querySelector('#registerForm').requestSubmit()"); pg.wait_for_timeout(500)
+    check('registration: invalid phone shows the validation message', 'valid phone' in text(pg, '.account-message'))
+    pg.fill('#registerForm [name=phone]', '03005550000'); pg.fill('#registerForm [name=password]', 'short')
+    pg.click('#registerForm button[type=submit]'); pg.wait_for_timeout(300)
+    check('registration: password under 8 characters is blocked before any account is created', pg.evaluate("localStorage.getItem('tag-auth-token')") is None and not any(u['email'] == 'new.collector@example.test' for u in mock('/__mock/state')['users']))
+    pg.fill('#registerForm [name=password]', 'LongEnough123'); pg.click('#registerForm button[type=submit]'); pg.wait_for_url('**/#profile', timeout=5000)
+    check('registration: success stores a session and lands on the storefront', (pg.evaluate("localStorage.getItem('tag-auth-token')") or '').startswith('tok-'))
+    pg.wait_for_timeout(800)
+    check('registration: the customer is told to check their email for the verification link', 'verification link' in text(pg, 'body') or 'verification link' in (pg.evaluate("localStorage.getItem('tag-account-notice')") or ''), text(pg, 'body')[-200:])
+
+    # ================= LOGIN / LOGOUT / ACCOUNT NAV =================
+    pg = new_page(); pg.goto(BASE + '/account.html', wait_until='networkidle')
+    pg.fill('#loginForm [name=email]', 'customer@example.test'); pg.fill('#loginForm [name=password]', 'wrong-password'); pg.click('#loginForm button[type=submit]'); pg.wait_for_timeout(500)
+    check('login: wrong password shows a generic error and stores no token', 'Invalid email or password' in text(pg, '.account-message') and pg.evaluate("localStorage.getItem('tag-auth-token')") is None)
+    pg.fill('#loginForm [name=email]', 'nobody@example.test'); pg.click('#loginForm button[type=submit]'); pg.wait_for_timeout(500)
+    check('login: unknown account gives the SAME message as a wrong password (no enumeration)', 'Invalid email or password' in text(pg, '.account-message'))
+    pg.fill('#loginForm [name=email]', 'customer@example.test'); pg.fill('#loginForm [name=password]', 'CustomerPass123'); pg.click('#loginForm button[type=submit]'); pg.wait_for_url('**/#profile', timeout=5000)
+    check('login: valid credentials create a session', pg.evaluate("localStorage.getItem('tag-auth-token')") == 'mock-customer')
+    pg.goto(BASE + '/account.html', wait_until='networkidle')
+    check('account: session survives navigation and shows details instead of the sign-in forms', pg.locator('#accountDetails').is_visible() and not pg.locator('#loginForm').is_visible())
+    check('account: profile form is pre-filled from the account', pg.input_value('#profileForm [name=email]') == 'customer@example.test' and pg.input_value('#profileForm [name=name]') == 'Test Customer')
+    check('account: customers do not see the administrator link', not pg.locator('.account-admin-link').is_visible())
+    pg.reload(wait_until='networkidle'); check('account: session survives a page refresh', pg.locator('#accountDetails').is_visible())
+
+    # ================= PROFILE EDIT =================
+    pg.fill('#profileForm [name=name]', 'Renamed Customer'); pg.fill('#profileForm [name=phone]', '03009998888'); pg.fill('#profileForm [name=city]', 'Lahore')
+    pg.click('#profileForm button[type=submit]'); pg.wait_for_timeout(600)
+    st = {u['id']: u for u in mock('/__mock/state')['users']}
+    check('profile: saving shows a success message and persists on the server', 'updated' in text(pg, '#profileMessage') and st[2]['name'] == 'Renamed Customer')
+    pg.fill('#profileForm [name=phone]', 'abc'); pg.evaluate("document.querySelector('#profileForm').requestSubmit()"); pg.wait_for_timeout(500)
+    check('profile: invalid phone is rejected with a visible error and data is unchanged', 'format' in text(pg, '#profileMessage') and mock('/__mock/state')['users'][1]['name'] == 'Renamed Customer')
+    pg.fill('#profileForm [name=phone]', '03009998888'); pg.fill('#profileForm [name=email]', 'changed@example.test'); pg.click('#profileForm button[type=submit]'); pg.wait_for_timeout(500)
+    check('profile: changing email without the current password is refused', 'current password' in text(pg, '#profileMessage'))
+    pg.fill('#profileForm [name=email]', 'customer@example.test')
+
+    # ================= CHANGE PASSWORD =================
+    pg.fill('#passwordForm [name=currentPassword]', 'CustomerPass123'); pg.fill('#passwordForm [name=newPassword]', 'BrandNewPass1'); pg.fill('#passwordForm [name=confirmPassword]', 'Different1234')
+    pg.click('#passwordForm button[type=submit]'); pg.wait_for_timeout(300)
+    check('password: mismatched confirmation is caught in the browser, nothing is sent', 'do not match' in text(pg, '#passwordMessage') and mock('/__mock/state')['users'][1]['ver'] == 0)
+    pg.fill('#passwordForm [name=confirmPassword]', 'BrandNewPass1'); pg.fill('#passwordForm [name=currentPassword]', 'wrong-current'); pg.click('#passwordForm button[type=submit]'); pg.wait_for_timeout(500)
+    check('password: wrong current password is rejected', 'incorrect' in text(pg, '#passwordMessage'))
+    pg.fill('#passwordForm [name=currentPassword]', 'CustomerPass123'); pg.click('#passwordForm button[type=submit]'); pg.wait_for_timeout(600)
+    new_tok = pg.evaluate("localStorage.getItem('tag-auth-token')")
+    check('password: success replaces the session token and clears the form', 'changed' in text(pg, '#passwordMessage') and new_tok.startswith('tok-2-1') and pg.input_value('#passwordForm [name=newPassword]') == '')
+    old = pg.evaluate("fetch('/api/auth/me', { headers: { Authorization: 'Bearer mock-customer' } }).then(r => r.status)")
+    check('password: the OLD token stops working after a password change (other sessions are signed out)', old == 401, old)
+    pg.evaluate("localStorage.setItem('tag-account','')"); pg.reload(wait_until='networkidle')
+    check('password: the new token keeps the customer signed in after refresh', pg.locator('#accountDetails').is_visible())
+    mock('/__mock/reset', {})
+
+    # ================= ADDRESSES =================
+    token(pg, 'mock-customer'); pg.goto(BASE + '/account.html', wait_until='networkidle')
+    check('addresses: empty state is shown for a new customer', 'No saved delivery addresses' in text(pg, '#addressesMessage'))
+    f = '#addressForm'
+    for k, v in dict(label='Home', name='Test Customer', phone='03001234567', address='1 Seaview Rd', city='Karachi', postalCode='75500').items(): pg.fill(f'{f} [name={k}]', v)
+    pg.check(f'{f} [name=isDefault]'); pg.click(f'{f} button[type=submit]'); pg.wait_for_timeout(600)
+    check('addresses: add -> success message and the address is listed as default', 'saved' in text(pg, '#addressesMessage') and 'Home · Default' in text(pg, '#addressesList'))
+    pg.fill(f'{f} [name=label]', 'Work'); pg.fill(f'{f} [name=name]', ''); pg.evaluate("document.querySelector('#addressForm').requestSubmit()"); pg.wait_for_timeout(300)
+    check('addresses: incomplete form is blocked client-side (nothing is saved)', len([a for a in mock('/__mock/state')['addresses'] if a['userId'] == 2]) == 1)
+    pg.click('#addressesList button:has-text("Edit")'); pg.wait_for_timeout(200)
+    check('addresses: Edit loads the address into the form and switches the button text', pg.input_value(f'{f} [name=label]') == 'Home' and 'update' in pg.inner_text(f'{f} button[type=submit]').lower())
+    pg.fill(f'{f} [name=city]', 'Islamabad'); pg.click(f'{f} button[type=submit]'); pg.wait_for_timeout(600)
+    check('addresses: edit persists', 'Islamabad' in text(pg, '#addressesList') and 'updated' in text(pg, '#addressesMessage'))
+    check('addresses: the form resets to "Add an address" after saving', pg.inner_text('#addressFormTitle') == 'Add an address')
+    pg.click('#addressesList button:has-text("Remove")'); pg.wait_for_timeout(600)
+    check('addresses: remove deletes it', pg.locator('#addressesList article').count() == 0 and not [a for a in mock('/__mock/state')['addresses'] if a['userId'] == 2])
+    # ownership: another customer's address (id 900) must be untouchable
+    r = pg.evaluate("Promise.all(['PUT','DELETE'].map(m => fetch('/api/account/addresses/900', { method: m, headers: { Authorization: 'Bearer mock-customer', 'Content-Type': 'application/json' }, body: m === 'PUT' ? JSON.stringify({label:'x',name:'x',phone:'1',address:'x',city:'x',postalCode:'1',country:'x'}) : undefined }).then(r => r.status)))")
+    check('ownership: a customer cannot edit or delete another customer\'s address (404)', r == [404, 404] and any(a['id'] == 900 for a in mock('/__mock/state')['addresses']), r)
+    r = pg.evaluate("Promise.all(['/api/admin/overview','/api/admin/products','/api/admin/settings','/api/admin/customers'].map(u => fetch(u, { headers: { Authorization: 'Bearer mock-customer' } }).then(r => r.status)))")
+    check('authorisation: a customer token gets 403 on every admin endpoint', r == [403, 403, 403, 403], r)
+    r = pg.evaluate("fetch('/api/account/orders', { headers: { Authorization: 'Bearer tok-3-0' } }).then(r => r.json()).then(d => d.orders.length)")
+    check('ownership: order history only contains the signed-in customer\'s own orders', r == 0, r)
+    check('account: no unexpected script errors or CSP violations during the account flows', not pg.errors and not pg.violations, (pg.errors + pg.violations)[:2])
+
+    # ================= PRODUCT SEARCH / FILTER / SORT / DETAILS =================
+    mock('/__mock/reset', {}); pg = new_page(); pg.goto(BASE + '/catalog.html', wait_until='networkidle')
+    count = lambda: pg.locator('.product-card').count()
+    check('catalog: shows all nine sample products', count() == 9, count())
+    pg.fill('input[name=q]', 'blueprint'); pg.wait_for_timeout(900)
+    check('search: "blueprint" finds only the blueprint prints', count() == 2, count())
+    pg.fill('input[name=q]', 'zzzz-no-such'); pg.wait_for_timeout(900)
+    check('search: no results shows an empty message instead of a blank grid', count() == 0 and len(text(pg, 'main')) > 0 and re.search(r'no (products|results|pieces)|not found|nothing|try', text(pg, 'main'), re.I), text(pg, '.catalog-message, #catalogMessage') if pg.locator('.catalog-message, #catalogMessage').count() else '')
+    pg.fill('input[name=q]', ''); pg.wait_for_timeout(900)
+    pg.select_option('select[name=category]', 'framed-automotive-art'); pg.wait_for_timeout(700)
+    check('filter: category "Framed Automotive Art" shows its 3 products', count() == 3, count())
+    pg.select_option('select[name=category]', ''); pg.wait_for_timeout(700); pg.fill('input[name=minPrice]', '9000'); pg.dispatch_event('input[name=minPrice]', 'change'); pg.wait_for_timeout(800)
+    names = [t.lower() for t in pg.locator('.product-card h3').all_inner_texts()]
+    check('filter: minimum price 9000 keeps only products at or above it (uses the discounted price)', count() >= 2 and all(('lamborghini' in n or 'mclaren' in n) for n in names), names)
+    pg.fill('input[name=minPrice]', ''); pg.select_option('select[name=sort]', 'price_asc'); pg.wait_for_timeout(800)
+    prices = [int(re.sub(r'\D', '', t.split('\n')[0])) for t in pg.locator('.product-card strong').all_inner_texts()]   # first line = price actually charged
+    check('sort: price low to high is ascending', prices == sorted(prices) and len(prices) == 9, prices)
+    pg.goto(BASE + '/products/nissan-gtr-r35-3d-wall-art', wait_until='networkidle')
+    body = text(pg, 'body')
+    check('product details: shows the discounted price and the struck-through list price', 'Rs. 7,900' in body and 'Rs. 8,900' in body, body[:300])
+    check('product details: a clear "Save 11%" tag accompanies the discount (8,900 -> 7,900)', 'save 11%' in body.lower(), body[:200])
+    pg.goto(BASE + '/catalog.html', wait_until='networkidle')
+    check('catalog: exactly the 3 discounted sample products show a save tag; full-price products do not', pg.locator('.product-card .save-tag').count() == 3 and pg.locator('.product-card:has(.save-tag) del').count() == 3, pg.locator('.product-card .save-tag').count())
+    pg.goto(BASE + '/products/nissan-gtr-r35-3d-wall-art', wait_until='networkidle')
+    check('product details: add-to-bag and wishlist controls are present and enabled', pg.locator('#productAdd').is_enabled() and pg.locator('#productWishlist').count() == 1)
+
+    # ================= CART =================
+    pg = new_page(); add_to_cart(pg, 'nissan-gtr-r35-3d-wall-art'); pg.goto(BASE + '/cart.html', wait_until='networkidle')
+    check('cart: adding from the product page puts exactly one line in the bag', pg.locator('.cart-page-item').count() == 1)
+    check('cart: shows the discounted unit price and matching subtotal', 'Rs. 7,900' in text(pg, '.cart-page-item') and text(pg, '#cartSubtotal') == 'Rs. 7,900', text(pg, '#cartSubtotal'))
+    q = '.cart-page-item input[type=number]'; pg.fill(q, '3'); pg.dispatch_event(q, 'change'); pg.wait_for_timeout(500)
+    check('cart: changing quantity updates the subtotal from the server', text(pg, '#cartSubtotal') == 'Rs. 23,700', text(pg, '#cartSubtotal'))
+    pg.fill(q, '99'); pg.dispatch_event(q, 'change'); pg.wait_for_timeout(500)
+    check('cart: quantity above stock is refused with a message and the old quantity is restored', 'enough stock' in text(pg, '#cartMessage') and pg.input_value(q) == '3' and text(pg, '#cartSubtotal') == 'Rs. 23,700')
+    pg.click('.cart-remove'); pg.wait_for_timeout(500)
+    check('cart: remove empties the bag, shows a message and disables checkout', 'Your bag is empty' in text(pg, '#cartItems') and pg.get_attribute('#cartCheckout', 'aria-disabled') == 'true')
+    pg.click('#cartCheckout', force=True); pg.wait_for_timeout(300)
+    check('cart: the disabled checkout link does not navigate', pg.url.endswith('/cart.html'))
+    r = pg.evaluate("fetch('/api/cart', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-cart-id': localStorage.getItem('tag-cart-id') }, body: JSON.stringify({ id: 2, quantity: 999 }) }).then(r => r.status)")
+    check('cart: the API refuses to add more than the available stock (409)', r == 409, r)
+
+    # ================= CHECKOUT =================
+    mock('/__mock/reset', {}); pg = new_page(); add_to_cart(pg, 'nissan-gtr-r35-3d-wall-art'); pg.goto(BASE + '/checkout.html', wait_until='networkidle')
+    check('checkout: order summary shows the item at the discounted price with free shipping above the threshold', 'Rs. 7,900' in text(pg, '.checkout-subtotal') and 'No charge' in text(pg, '.checkout-shipping') and 'Rs. 7,900' in text(pg, '.checkout-total'), text(pg, '.checkout-summary'))
+    check('checkout: Cash on delivery is selected by default; card payment is disabled when not configured', pg.is_checked('#checkoutForm input[value=cod]') and pg.is_disabled('#checkoutForm input[value=safepay]'))
+    pg.click('#checkoutForm button[type=submit]'); pg.wait_for_timeout(400)
+    check('checkout: submitting an empty form is blocked by validation and creates no order', len(mock('/__mock/state')['orders']) == 0)
+    fill_checkout(pg, phone='', email='not-an-email'); pg.click('#checkoutForm button[type=submit]'); pg.wait_for_timeout(300)
+    check('checkout: invalid email / missing phone are blocked (no order)', len(mock('/__mock/state')['orders']) == 0)
+    fill_checkout(pg)
+    pg.fill('#couponCode', 'BADCODE'); pg.click('#applyCoupon'); pg.wait_for_timeout(500)
+    check('checkout: an invalid discount code shows an error and changes nothing', 'not valid' in text(pg, '#couponMessage') and 'Rs. 7,900' in text(pg, '.checkout-total'))
+    pg.fill('#couponCode', 'save10'); pg.click('#applyCoupon'); pg.wait_for_timeout(500)
+    check('checkout: a valid code applies the discount to the total', 'applied' in text(pg, '#couponMessage') and 'Rs. 7,110' in text(pg, '.checkout-total'), text(pg, '.checkout-total'))
+    check('checkout: Remove button appears once a code is applied', pg.is_visible('#removeCoupon'))
+    pg.click('#removeCoupon'); pg.wait_for_timeout(200)
+    check('checkout: removing the code restores the full total and hides the Remove button', 'removed' in text(pg, '#couponMessage') and 'Rs. 7,900' in text(pg, '.checkout-total') and pg.input_value('#couponCode') == '' and pg.is_hidden('#removeCoupon'))
+    pg.fill('#couponCode', 'save10'); pg.click('#applyCoupon'); pg.wait_for_timeout(500)
+    # double submit must create exactly one order
+    pg.evaluate("() => { const b = document.querySelector('#checkoutForm button[type=submit]'); b.click(); b.click(); }"); pg.wait_for_timeout(900)
+    st = mock('/__mock/state'); o = st['orders'][0] if st['orders'] else {}
+    check('checkout: double-clicking Place order creates exactly ONE order', len(st['orders']) == 1, len(st['orders']))
+    conf = text(pg, '#orderConfirmation') if pg.locator('#orderConfirmation').count() else ''
+    check('checkout: the confirmation panel shows the amounts the SERVER saved (subtotal, coupon discount, shipping, total, order number)', all(k in conf for k in ['Rs. 7,900', '−Rs. 790', 'SAVE10', 'Rs. 7,110', 'No charge', 'Cash on delivery', o.get('id', '?')]), conf)
+    check('checkout: confirmation offers continue-shopping and order-history links', pg.locator('#orderConfirmation a[href="/catalog.html"]').count() == 1 and pg.locator('#orderConfirmation a[href="/account.html"]').count() == 1)
+    check('checkout: confirmation message shows the order number and the form is replaced', 'is confirmed' in text(pg, '.checkout-message') and pg.locator('#checkoutForm').is_hidden())
+    check('checkout: the order was charged the DISCOUNTED unit price (7,900 - 10% coupon)', o.get('items', [{}])[0].get('price') == 7900 and o.get('total') == 7110 and o.get('subtotal') == 7900 and o.get('discount') == 790, o)
+    check('checkout: stock was reduced by the quantity ordered (15 -> 14)', [x for x in st['products'] if x['id'] == 2][0]['stock'] == 14)
+    pg.goto(BASE + '/cart.html', wait_until='networkidle'); check('checkout: the bag is empty after a successful order', pg.locator('.cart-page-item').count() == 0)
+    # stock validation at checkout
+    mock('/__mock/reset', {}); pg = new_page(); add_to_cart(pg, 'mclaren-720s-3d-wall-art'); pg.fill('input[type=number]', '1')
+    pg.goto(BASE + '/checkout.html', wait_until='networkidle'); fill_checkout(pg); mock('/__mock/config', {'stock': {3: 0}})
+    pg.click('#checkoutForm button[type=submit]'); pg.wait_for_timeout(700)
+    check('checkout: an item that sold out meanwhile is refused with a clear message, no order is created, and the form stays usable', 'no longer available' in text(pg, '.checkout-message') and len(mock('/__mock/state')['orders']) == 0 and pg.locator('#checkoutForm button[type=submit]').is_enabled())
+    # logged-in checkout pre-fills and links the order to the account; account shows details
+    mock('/__mock/reset', {}); pg = new_page(); token(pg, 'mock-customer')
+    pg.evaluate("fetch('/api/account/addresses', { method: 'POST', headers: { Authorization: 'Bearer mock-customer', 'Content-Type': 'application/json' }, body: JSON.stringify({label:'Home',name:'Test Customer',phone:'03001234567',address:'1 Seaview Rd',city:'Karachi',postalCode:'75500',country:'Pakistan',isDefault:true}) })")
+    add_to_cart(pg, 'bmw-m3-e46-3d-wall-art'); pg.goto(BASE + '/checkout.html', wait_until='networkidle'); pg.wait_for_timeout(500)
+    check('checkout: signed-in customers get email and their default saved address pre-filled', pg.input_value('#checkoutForm [name=email]') == 'customer@example.test' and pg.input_value('#checkoutForm [name=address]') == '1 Seaview Rd' and pg.locator('#savedAddressPicker').is_visible())
+    pg.click('#checkoutForm button[type=submit]'); pg.wait_for_timeout(900)
+    pg.goto(BASE + '/account.html', wait_until='networkidle'); pg.wait_for_timeout(500)
+    check('account: the new order is listed in order history', pg.locator('.account-order').count() == 1 and 'confirmed' in text(pg, '.account-order summary'), text(pg, '#ordersList')[:200])
+    pg.click('.account-order summary'); pg.wait_for_timeout(200)
+    od = text(pg, '.account-order')
+    check('account: expanding an order shows its items, subtotal, shipping, total and payment method', 'BMW M3' in od and all(k in od for k in ['Subtotal', 'Shipping', 'Total', 'Payment']) and 'Cash on delivery' in od, od)
+    pg.click('#accountSignOut'); pg.wait_for_url('**/account.html'); 
+    check('account: Sign out clears the session and returns to the sign-in forms', pg.evaluate("localStorage.getItem('tag-auth-token')") is None and pg.locator('#loginForm').is_visible())
+    # Safepay (mocked; the provider host is intercepted, never contacted)
+    mock('/__mock/reset', {}); mock('/__mock/config', {'safepay': True}); pg = new_page(); add_to_cart(pg, 'ford-mustang-gt-3d-wall-art'); pg.goto(BASE + '/checkout.html', wait_until='networkidle'); fill_checkout(pg)
+    hits = []
+    pg.route('https://sandbox.api.getsafepay.com/**', lambda r: (hits.append(r.request.url), r.fulfill(status=200, content_type='text/html', body='<h1>mock safepay</h1>')))
+    check('safepay: the card option is enabled only when the store has configured it', pg.is_enabled('#checkoutForm input[value=safepay]'))
+    pg.check('#checkoutForm input[value=safepay]'); pg.click('#checkoutForm button[type=submit]'); pg.wait_for_timeout(1200)
+    check('safepay: checkout redirects to the (mocked) hosted payment page and creates no order before payment', hits and 'getsafepay.com' in pg.url and len(mock('/__mock/state')['orders']) == 0, (hits, pg.url))
+    pg = new_page(); add_to_cart(pg, 'ford-mustang-gt-3d-wall-art'); pg.goto(BASE + '/checkout.html', wait_until='networkidle'); fill_checkout(pg); pg.check('#checkoutForm input[value=safepay]')
+    pg.route('**/api/payments/safepay/checkout', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps({'checkoutUrl': 'https://evil.example.com/pay'})))
+    pg.click('#checkoutForm button[type=submit]'); pg.wait_for_timeout(700)
+    check('safepay: a checkout URL on an unexpected host is refused (no redirect)', 'invalid checkout address' in text(pg, '.checkout-message') and 'evil.example.com' not in pg.url)
+    pg = new_page(); pg.route('**/api/payments/orders/TAG-OK', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps({'id': 'TAG-OK', 'paymentStatus': 'paid', 'status': 'confirmed'})))
+    pg.goto(BASE + '/checkout.html?payment=success&order=TAG-OK', wait_until='networkidle'); pg.wait_for_timeout(800)
+    check('safepay return: a verified paid order shows the confirmed message', 'TAG-OK is confirmed' in text(pg, '.checkout-message'))
+    pg = new_page(); pg.route('**/api/payments/orders/TAG-X/cancel', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps({'paymentStatus': 'cancelled'})))
+    pg.goto(BASE + '/checkout.html?payment=cancel&order=TAG-X', wait_until='networkidle'); pg.wait_for_timeout(500)
+    check('safepay return: a cancelled payment explains that stock was returned', 'cancelled' in text(pg, '.checkout-message').lower() and 'returned to stock' in text(pg, '.checkout-message'))
+    mock('/__mock/reset', {})
+
+
+    # ================= WISHLIST =================
+    mock('/__mock/reset', {}); pg = new_page(); pg.goto(BASE + '/wishlist.html', wait_until='networkidle')
+    check('wishlist: an empty wishlist shows the empty state', pg.is_visible('#wishlistEmpty') and pg.locator('#wishlistProducts .product-card').count() == 0)
+    pg.goto(BASE + '/products/mclaren-720s-3d-wall-art', wait_until='networkidle'); pg.click('#productWishlist'); pg.wait_for_timeout(600)
+    check('wishlist: the product page button toggles to "Remove from wishlist" and the header count updates', 'remove from wishlist' in text(pg, '#productWishlist').lower() and pg.inner_text('#wishCount').strip() == '1')
+    pg.goto(BASE + '/wishlist.html', wait_until='networkidle')
+    check('wishlist: the saved product is listed with its price', pg.locator('#wishlistProducts .product-card').count() == 1 and 'McLaren' in text(pg, '#wishlistProducts') and 'Rs. 9,900' in text(pg, '#wishlistProducts'))
+    pg.hover('#wishlistProducts .product-card'); pg.click('#wishlistProducts .quick-add'); pg.wait_for_timeout(700)
+    check('wishlist: "Move to bag" removes it from the wishlist, puts it in the bag and confirms', 'moved to your bag' in text(pg, '#wishlistMessage') and pg.is_visible('#wishlistEmpty') and pg.evaluate("fetch('/api/cart', { headers: { 'x-cart-id': localStorage.getItem('tag-cart-id') } }).then(r => r.json()).then(c => c.map(i => i.id))") == [3])
+    pg.goto(BASE + '/products/mclaren-720s-3d-wall-art', wait_until='networkidle'); pg.click('#productWishlist'); pg.wait_for_timeout(500); pg.goto(BASE + '/wishlist.html', wait_until='networkidle')
+    pg.hover('#wishlistProducts .product-card'); pg.click('#wishlistProducts .product-wish'); pg.wait_for_timeout(600)
+    check('wishlist: the remove (x) control removes the item and confirms', 'removed from your wishlist' in text(pg, '#wishlistMessage') and pg.is_visible('#wishlistEmpty'))
+    pgm = new_page(390); pgm.goto(BASE + '/products/mclaren-720s-3d-wall-art', wait_until='networkidle'); pgm.click('#productWishlist'); pgm.wait_for_timeout(500); pgm.goto(BASE + '/wishlist.html', wait_until='networkidle'); pgm.wait_for_timeout(400)
+    check('wishlist (touch screen, no hover): "Move to bag" is visible without hovering', float(pgm.evaluate("getComputedStyle(document.querySelector('#wishlistProducts .quick-add')).opacity")) >= 0.9, pgm.evaluate("getComputedStyle(document.querySelector('#wishlistProducts .quick-add')).opacity"))
+
+    # ================= TOKEN EXPIRY / SESSION =================
+    pg = new_page(); token(pg, 'tok-2-99'); pg.goto(BASE + '/account.html', wait_until='networkidle'); pg.wait_for_timeout(600)
+    check('session: an expired/invalid token on the account page is cleared and the sign-in forms appear', pg.evaluate("localStorage.getItem('tag-auth-token')") is None and pg.is_visible('#loginForm'))
+    token(pg, 'mock-500'); pg.goto(BASE + '/account.html', wait_until='networkidle'); pg.wait_for_timeout(600)
+    check('session: a temporary server error (500) keeps the token (no forced logout)', pg.evaluate("localStorage.getItem('tag-auth-token')") == 'mock-500')
+    token(pg, 'mock-customer'); pg.goto(BASE + '/products/nissan-gtr-r35-3d-wall-art', wait_until='networkidle')
+    check('session: a signed-in customer can browse a public product page normally', 'Nissan GT-R' in text(pg, 'body') and pg.evaluate("localStorage.getItem('tag-auth-token')") == 'mock-customer')
+
+    # ================= ADMIN =================
+    pg = new_page(); token(pg, 'mock-admin'); pg.goto(BASE + '/admin.html', wait_until='networkidle')
+    tab = lambda name: (pg.click(f'.admin-tabs button[data-panel={name}]'), pg.wait_for_timeout(450))
+    # ---- products
+    tab('productsPanel'); pf = '#productForm'
+    check('admin products: lists the nine sample products with a count', pg.locator('#productList > article').count() == 9 and '9 products' in text(pg, '#productCount'))
+    pg.fill('#productSearch', 'mclaren'); check('admin products: search narrows the list live', pg.locator('#productList > article:visible').count() == 1 and 'Showing 1 of 9' in text(pg, '#productCount'))
+    pg.fill('#productSearch', 'zzz'); check('admin products: no match shows an explanatory message', 'No products match' in text(pg, '#productList')); pg.fill('#productSearch', '')
+    for k, v in dict(name='Audi R8 3D Wall Art', slug='audi-r8-3d-wall-art', sku='TAG-R8', price='9000', discountPrice='9500', stock='8', shortDescription='Framed Audi R8 display.', description='A framed Audi R8 display with spec panel.').items(): pg.fill(f'{pf} [name={k}]', v)
+    pg.select_option(f'{pf} [name=categoryId]', '1')
+    pg.set_input_files(f'{pf} [name=image]', files=[{'name': 'x.txt', 'mimeType': 'text/plain', 'buffer': b'hello'}]); pg.wait_for_timeout(300)
+    check('admin products: a non-image file is rejected at selection with a message and cleared', 'JPG, PNG or WebP' in text(pg, '.admin-message') and pg.evaluate("document.querySelector('#productForm [name=image]').files.length") == 0)
+    pg.set_input_files(f'{pf} [name=image]', files=[{'name': 'car.png', 'mimeType': 'image/png', 'buffer': PNG}]); pg.wait_for_timeout(400)
+    check('admin products: choosing an image shows a preview (data: URL, allowed by CSP)', pg.is_visible('#productImagePreview') and pg.get_attribute('#productImagePreview', 'src').startswith('data:image/png'))
+    pg.click(f'{pf} button[type=submit]'); pg.wait_for_timeout(700)
+    check('admin products: discount price >= price is rejected by the server and shown; nothing is created', 'Discount price must be lower' in text(pg, '.admin-message') and len(mock('/__mock/state')['products']) == 9)
+    pg.fill(f'{pf} [name=discountPrice]', '8000'); pg.click(f'{pf} button[type=submit]'); pg.wait_for_timeout(900)
+    st = mock('/__mock/state'); newp = [x for x in st['products'] if x['slug'] == 'audi-r8-3d-wall-art']
+    check('admin products: a valid product is created (price, discount, stock, category stored) and listed', len(newp) == 1 and newp[0]['price'] == 9000 and newp[0]['discountPrice'] == 8000 and newp[0]['stock'] == 8 and 'Audi R8' in text(pg, '#productList'))
+    check('admin products: the form is reset and the preview hidden after creating', pg.input_value(f'{pf} [name=name]') == '' and pg.is_hidden('#productImagePreview'))
+    pg.fill(f'{pf} [name=name]', 'Audi R8 3D Wall Art'); pg.fill(f'{pf} [name=slug]', 'audi-r8-3d-wall-art'); pg.fill(f'{pf} [name=price]', '9000'); pg.fill(f'{pf} [name=stock]', '1'); pg.fill(f'{pf} [name=shortDescription]', 'dup'); pg.fill(f'{pf} [name=description]', 'dup'); pg.select_option(f'{pf} [name=categoryId]', '1')
+    pg.set_input_files(f'{pf} [name=image]', files=[{'name': 'car.png', 'mimeType': 'image/png', 'buffer': PNG}]); pg.click(f'{pf} button[type=submit]'); pg.wait_for_timeout(700)
+    check('admin products: a duplicate URL slug is rejected with a clear message', 'already exists' in text(pg, '.admin-message'))
+    card = '#productList > article:has-text("Audi R8")'
+    pg.fill(f'{card} [name=stock]', '20'); pg.click(f'{card} button[type=submit]'); pg.wait_for_timeout(700)
+    check('admin products: changing stock without a reason is refused', 'reason' in text(pg, '.admin-message').lower() and [x for x in mock('/__mock/state')['products'] if x['slug'] == 'audi-r8-3d-wall-art'][0]['stock'] == 8)
+    pg.fill(f'{card} [name=stockReason]', 'Received shipment'); pg.fill(f'{card} [name=price]', '9500'); pg.click(f'{card} button[type=submit]'); pg.wait_for_timeout(900)
+    e = [x for x in mock('/__mock/state')['products'] if x['slug'] == 'audi-r8-3d-wall-art'][0]
+    check('admin products: editing price and stock (with reason) persists', e['stock'] == 20 and e['price'] == 9500 and 'updated' in text(pg, '.admin-message'))
+    pg.select_option('#productStatusFilter', 'low'); check('admin products: the "low stock" filter works (no product at 5 or fewer yet)', pg.locator('#productList > article:visible').count() == 0)
+    pg.select_option('#productStatusFilter', '')
+    pg.click(f'{card} button[name=remove]'); pg.wait_for_timeout(900)
+    api_vis = pg.evaluate("fetch('/api/products').then(r => r.json()).then(l => l.map(p => p.slug))")
+    check('admin products: "Remove from store" soft-deletes: hidden from the storefront, kept in admin as removed', 'audi-r8-3d-wall-art' not in api_vis and 'removed from store' in text(pg, card).lower())
+    # ---- categories
+    tab('categoriesPanel')
+    for k, v in dict(name='Collector Accessories', slug='collector-accessories', description='Frames and display accessories.').items(): pg.fill(f'#categoryForm [name={k}]', v)
+    pg.set_input_files('#categoryForm [name=image]', files=[{'name': 'c.png', 'mimeType': 'image/png', 'buffer': PNG}]); pg.click('#categoryForm button[type=submit]'); pg.wait_for_timeout(900)
+    check('admin categories: create adds the category to the list', 'Collector Accessories' in text(pg, '#categoryList'))
+    check('admin categories: a category that still has products cannot be deleted (button disabled)', pg.locator('#categoryList > article:has-text("Automotive 3D Wall Art") button[name=remove]').is_disabled())
+    pg.click('#categoryList > article:has-text("Collector Accessories") button[name=remove]'); pg.wait_for_timeout(800)
+    check('admin categories: an empty category can be deleted after confirmation', 'Collector Accessories' not in text(pg, '#categoryList'))
+    # ---- orders
+    mock('/__mock/reset', {}); pg2 = new_page(); add_to_cart(pg2, 'bmw-m3-e46-3d-wall-art'); pg2.goto(BASE + '/checkout.html', wait_until='networkidle'); fill_checkout(pg2, name='Zainab Raza'); pg2.click('#checkoutForm button[type=submit]'); pg2.wait_for_timeout(900)
+    add_to_cart(pg2, 'ford-mustang-gt-3d-wall-art'); pg2.goto(BASE + '/checkout.html', wait_until='networkidle'); fill_checkout(pg2, name='Omar Sheikh', email='omar@example.test'); pg2.click('#checkoutForm button[type=submit]'); pg2.wait_for_timeout(900)
+    pg.reload(wait_until='networkidle'); tab('ordersPanel')
+    check('admin orders: both storefront orders appear with customer details', pg.locator('#orderList > article').count() == 2 and 'Zainab Raza' in text(pg, '#orderList') and 'omar@example.test' in text(pg, '#orderList'))
+    pg.fill('#orderSearch', 'omar'); check('admin orders: search by customer finds the matching order only', pg.locator('#orderList > article:visible').count() == 1 and 'Showing 1 of 2' in text(pg, '#orderCount')); pg.fill('#orderSearch', '')
+    oc = '#orderList > article:has-text("Omar Sheikh")'
+    pg.select_option(f'{oc} select', 'shipped'); pg.fill(f'{oc} input[type=text]', 'TRK-12345'); pg.click(f'{oc} button:has-text("Update status")'); pg.wait_for_timeout(800)
+    st = [o for o in mock('/__mock/state')['orders'] if o['customer']['name'] == 'Omar Sheikh'][0]
+    check('admin orders: updating status + tracking number persists and confirms to the admin', st['status'] == 'shipped' and st['tracking'] == 'TRK-12345' and 'updated' in text(pg, '.admin-message'))
+    pg.select_option('#orderStatusFilter', 'shipped'); check('admin orders: status filter shows only shipped orders', pg.locator('#orderList > article:visible').count() == 1 and 'Omar' in text(pg, '#orderList > article:visible')); pg.select_option('#orderStatusFilter', '')
+    # ---- customers
+    tab('customersPanel')
+    check('admin customers: lists customer accounts (not administrators)', pg.locator('#customerList > article').count() == 2 and 'admin@example.test' not in text(pg, '#customerList'))
+    pg.fill('#customerSearch', 'other@'); check('admin customers: search narrows the list', pg.locator('#customerList > article:visible').count() == 1 and 'Other Customer' in text(pg, '#customerList > article:visible')); pg.fill('#customerSearch', '')
+    # ---- settings
+    tab('settingsPanel'); sf = '#settingsForm'
+    check('admin settings: current shipping values load and SMTP shows as not configured', pg.input_value(f'{sf} [name=shippingFee]') == '350' and 'not configured' in text(pg, '#settingsSummary'))
+    check('admin settings: password fields are never pre-filled', pg.input_value(f'{sf} [name=smtpPassword]') == '' and pg.input_value(f'{sf} [name=safepayApiSecret]') == '')
+    pg.fill(f'{sf} [name=shippingFee]', '-5'); pg.evaluate("document.querySelector('#settingsForm').requestSubmit()"); pg.wait_for_timeout(400)
+    check('admin settings: a negative shipping fee is blocked (nothing saved)', mock('/__mock/state')['shipping']['fee'] == 350)
+    pg.fill(f'{sf} [name=shippingFee]', '500'); pg.fill(f'{sf} [name=smtpHost]', 'bad host!'); pg.click(f'{sf} button[type=submit]'); pg.wait_for_timeout(600)
+    check('admin settings: an invalid SMTP host is rejected with a message', 'valid SMTP host' in text(pg, '.admin-message') and mock('/__mock/state')['shipping']['fee'] == 350)
+    pg.click('#testEmail'); pg.wait_for_timeout(500)
+    check('admin settings: the SMTP test refuses to run until SMTP is configured', 'Configure SMTP' in text(pg, '.admin-message'))
+    pg.fill(f'{sf} [name=smtpHost]', 'smtp.gmail.com'); pg.fill(f'{sf} [name=smtpPort]', '465'); pg.fill(f'{sf} [name=smtpUser]', 'shop@example.test'); pg.click(f'{sf} button[type=submit]'); pg.wait_for_timeout(800)
+    s = mock('/__mock/state')
+    check('admin settings: valid shipping and SMTP details save and the summary updates', s['shipping']['fee'] == 500 and s['settings']['smtpHost'] == 'smtp.gmail.com' and 'SMTP: configured' in text(pg, '#settingsSummary'))
+    pg.click('#testEmail'); pg.wait_for_timeout(500)
+    check('admin settings: with SMTP configured the test button reports success', 'Test email sent' in text(pg, '.admin-message'))
+    # ---- SMTP test button regression: it used to stay disabled forever after the first click (event.currentTarget is null after await)
+    check('SMTP test button: re-enabled after a SUCCESSFUL test (the original bug left it disabled)', pg.is_enabled('#testEmail'))
+    sent = []; pg.on('request', lambda r: sent.append(r.url) if r.url.endswith('/api/admin/settings/test-email') else None)
+    pg.click('#testEmail'); pg.wait_for_timeout(500); pg.click('#testEmail'); pg.wait_for_timeout(500)
+    check('SMTP test button: it can be used repeatedly without reloading the page (2 clicks -> 2 requests)', len(sent) == 2 and pg.is_enabled('#testEmail'), len(sent))
+    sent.clear(); pg.dblclick('#testEmail'); pg.wait_for_timeout(700)
+    check('SMTP test button: a double-click sends ONE request (button is disabled while the test runs)', len(sent) == 1, len(sent))
+    pg.route('**/api/admin/settings/test-email', lambda r: r.fulfill(status=500, content_type='application/json', body=json.dumps({'error': 'SMTP connection refused'})))
+    pg.click('#testEmail'); pg.wait_for_timeout(500)
+    check('SMTP test button: a FAILED test (500) shows the error and re-enables the button', 'SMTP connection refused' in text(pg, '.admin-message') and pg.is_enabled('#testEmail'))
+    pg.unroute('**/api/admin/settings/test-email'); pg.route('**/api/admin/settings/test-email', lambda r: r.abort())
+    pg.click('#testEmail'); pg.wait_for_timeout(700)
+    check('SMTP test button: a network failure shows an error message and re-enables the button', pg.locator('.admin-message.error').count() == 1 and pg.is_enabled('#testEmail'))
+    pg.unroute('**/api/admin/settings/test-email')
+    check('SMTP test button: a failed test never signs the administrator out', pg.evaluate("localStorage.getItem('tag-auth-token')") == 'mock-admin' and pg.url.endswith('/admin.html'))
+    # ---- admin navigation
+    ok = True
+    for i in range(pg.locator('.admin-tabs button').count()):
+        pg.locator('.admin-tabs button').nth(i).click(); pg.wait_for_timeout(250)
+        want = pg.locator('.admin-tabs button').nth(i).get_attribute('data-panel')
+        ok = ok and pg.locator('.admin-panel:visible').count() == 1 and pg.locator(f'#{want}').is_visible()
+    check('admin navigation: every sidebar section opens exactly one visible panel', ok)
+    check('admin: no unexpected script errors or CSP violations in any admin flow', not pg.errors and not pg.violations, (pg.errors + pg.violations)[:3])
+
+    # ================= MOBILE NAVIGATION =================
+    pg = new_page(390); pg.goto(BASE + '/', wait_until='networkidle')
+    check('mobile nav: desktop links are hidden and the menu button is visible at 390px', pg.is_visible('.menu-btn') and not pg.is_visible('.nav-links'))
+    pg.click('.menu-btn'); pg.wait_for_timeout(500)
+    check('mobile nav: the menu opens and exposes the main links', 'open' in (pg.get_attribute('.mobile-menu', 'class') or '') and pg.is_visible('.mobile-links a[href="/catalog.html"]'))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
+    check('mobile nav: Escape closes the menu', 'open' not in (pg.get_attribute('.mobile-menu', 'class') or ''))
+    pg.click('.menu-btn'); pg.wait_for_timeout(400); pg.click('.menu-close'); pg.wait_for_timeout(400)
+    check('mobile nav: the close button closes the menu', 'open' not in (pg.get_attribute('.mobile-menu', 'class') or ''))
+    check('mobile nav: closed menu is removed from keyboard focus (inert), not just aria-hidden', pg.evaluate("document.querySelector('.mobile-menu').inert === true"))
+    check('mobile nav: the menu button exposes its expanded state to screen readers', pg.get_attribute('.menu-btn', 'aria-expanded') in ('false',))
+    pg.click('.menu-btn'); pg.wait_for_timeout(400); pg.click('.mobile-links a[href="/catalog.html"]'); pg.wait_for_url('**/catalog.html')
+    check('mobile nav: following a menu link navigates', pg.url.endswith('/catalog.html'))
+    pg.goto(BASE + '/catalog.html', wait_until='networkidle'); pg.click('.menu-btn'); pg.wait_for_timeout(400)
+    check('mobile nav: the menu also works on inner pages (catalog)', pg.is_visible('.mobile-menu a[href="/cart.html"]') or pg.locator('.mobile-menu a').count() > 0)
+    b.close()
+bad = [r for r in results if not r[1]]
+print('\n%d passed, %d failed' % (len(results) - len(bad), len(bad))); sys.exit(1 if bad else 0)

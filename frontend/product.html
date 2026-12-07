@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Discover a considered collectible from The Assets Gallery.">
+  <title>Product — The Assets Gallery</title>
+  <link rel="canonical" href="/catalog.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/global.css">
+</head>
+<body class="catalog-page product-page">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="checkout-header">
+    <a class="nav-logo" href="/" aria-label="The Assets Gallery home"><img src="/assets/images/logo/brand-logo.jpeg" alt="The Assets Gallery"></a>
+    <nav class="catalog-nav" aria-label="Store navigation">
+      <a data-nav="home" href="/">Home</a><a data-nav="shop" href="/catalog.html">Shop all</a>
+      <a data-nav="categories" href="/catalog.html#categories">Categories</a><a data-nav="collections" href="/collections.html">Collections</a>
+      <a data-nav="story" href="/#story">Our story</a><a data-nav="contact" href="/contact.html">Contact</a>
+      <a data-nav="wishlist" href="/wishlist.html">Wishlist</a><a data-nav="bag" href="/cart.html">Bag</a>
+      <a data-nav="account" href="/account.html">Account</a>
+    </nav>
+  </header>
+  <main id="main" class="catalog-layout">
+    <p class="eyebrow"><a href="/">The Assets Gallery</a> / <a href="/catalog.html">Shop</a> / <span id="productBreadcrumb">Product</span></p>
+    <p id="productMessage" class="catalog-message" role="status" aria-live="polite">Loading product…</p>
+    <section class="product-detail" id="productDetail" hidden>
+      <div class="product-detail-gallery">
+        <div class="product-main-stage">
+          <button id="productZoom" class="product-image-zoom" type="button" aria-label="Zoom product image" aria-pressed="false">
+            <img id="productMainImage" class="product-main-image" alt="" width="800" height="1000" fetchpriority="high" decoding="async">
+          </button>
+        </div>
+        <div id="productThumbnails" class="product-thumbnails" aria-label="Product images"></div>
+      </div>
+      <div class="product-detail-copy">
+        <p id="productCategory" class="eyebrow"></p>
+        <h1 id="productName"></h1>
+        <p id="productSku" class="product-sku"></p>
+        <p id="productPrice" class="product-detail-price"></p>
+        <p id="productStock" class="product-stock"></p>
+        <p id="productDescription" class="product-description"></p>
+        <div class="product-detail-actions">
+          <label for="productQuantity">Quantity</label>
+          <input id="productQuantity" type="number" min="1" value="1" inputmode="numeric">
+          <button id="productAdd" class="gold-button" type="button">Add to bag</button>
+          <button id="productWishlist" class="admin-secondary" type="button">Add to wishlist</button>
+        </div>
+        <p class="product-shipping-note">Shipping and delivery information is available on our <a href="/shipping.html">shipping page</a>.</p>
+      </div>
+    </section>
+    <section class="product-reviews">
+      <h2>Reviews</h2>
+      <p id="reviewSummary" class="product-review-summary" role="status">Loading reviews…</p>
+      <div id="reviewList" class="product-review-list"></div>
+      <p id="reviewAccess" class="product-review-access"></p>
+      <p id="reviewMessage" class="catalog-message" role="status" aria-live="polite"></p>
+      <form id="reviewForm" class="product-review-form" hidden>
+        <label>Rating
+          <select name="rating" required>
+            <option value="">Choose a rating</option>
+            <option value="5">5 — Excellent</option>
+            <option value="4">4 — Very good</option>
+            <option value="3">3 — Good</option>
+            <option value="2">2 — Fair</option>
+            <option value="1">1 — Poor</option>
+          </select>
+        </label>
+        <label>Review title<input name="title" maxlength="100" required></label>
+        <label>Your experience<textarea name="body" minlength="10" maxlength="2000" rows="4" required></textarea></label>
+        <button class="gold-button" type="submit">Submit verified review</button>
+      </form>
+    </section>
+    <section class="product-related">
+      <div class="section-header"><div><p class="eyebrow">Continue exploring</p><h2>Related pieces</h2></div></div>
+      <div class="product-grid" id="relatedProducts"></div>
+    </section>
+    <section class="product-recent" id="recentlyViewedSection" hidden>
+      <div class="section-header"><div><p class="eyebrow">Your browsing</p><h2>Recently viewed</h2></div></div>
+      <div class="product-grid" id="recentlyViewedProducts"></div>
+    </section>
+  </main>
+  <footer class="catalog-footer"><a href="/shipping.html">Shipping</a><a href="/returns.html">Returns</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a></footer>
+  <script src="/js/icons.js"></script>
+  <script type="module" src="/js/store-nav.js"></script>
+  <script type="module" src="/js/product.js"></script>
+</body>
+</html>

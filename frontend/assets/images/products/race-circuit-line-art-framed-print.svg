@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-labelledby="t d">
+<title id="t">Race Circuit</title><desc id="d">Original line art of a winding race circuit layout in a black frame.</desc>
+<defs><linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8f877b"/><stop offset="1" stop-color="#5d574f"/></linearGradient>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#2b4a6f" stroke-opacity=".12"/></pattern></defs>
+<rect width="800" height="1000" fill="url(#wall)"/>
+<rect x="120" y="150" width="560" height="720" fill="#000" opacity=".25" transform="translate(14 16)"/>
+<rect x="120" y="150" width="560" height="720" fill="#0e0e0e"/>
+<rect x="150" y="180" width="500" height="660" fill="#f1ece0"/><rect x="150" y="180" width="500" height="660" fill="url(#grid)"/>
+<rect x="170" y="200" width="460" height="620" fill="none" stroke="#1d2f45" stroke-width="2"/>
+<text x="400" y="250" text-anchor="middle" font-family="Georgia,serif" font-size="30" letter-spacing="5" fill="#1d2f45">RACE CIRCUIT</text>
+<text x="400" y="278" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" letter-spacing="4" fill="#1d2f45" opacity=".7">TRACK LAYOUT · LINE ART</text>
+<g fill="none" stroke="#1d2f45" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M240 640 C220 580 260 520 330 520 C380 520 380 470 340 440 C300 400 340 340 420 350 C500 360 480 430 520 450 C580 480 600 560 560 620 C520 680 440 650 400 680 C340 720 260 700 240 640Z" stroke-width="5"/>
+<path d="M240 640 C220 580 260 520 330 520" stroke="#b3261e" stroke-width="2" stroke-dasharray="6 8"/><circle cx="330" cy="520" r="6" fill="#b3261e" stroke="none"/><text x="345" y="515" font-family="Arial" font-size="12" fill="#1d2f45" stroke="none">START / FINISH</text></g>
+<text x="400" y="790" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" letter-spacing="3" fill="#1d2f45" opacity=".75">THE ASSETS GALLERY · BLUEPRINT SERIES</text>
+</svg>

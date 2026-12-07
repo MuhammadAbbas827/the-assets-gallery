@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Your saved pieces from The Assets Gallery.">
+  <title>Wishlist — The Assets Gallery</title>
+  <link rel="canonical" href="/wishlist.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/global.css">
+</head>
+<body class="catalog-page wishlist-page">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="checkout-header">
+    <a class="nav-logo" href="/" aria-label="The Assets Gallery home"><img src="/assets/images/logo/brand-logo.jpeg" alt="The Assets Gallery"></a>
+    <nav class="catalog-nav" aria-label="Store navigation">
+      <a data-nav="home" href="/">Home</a><a data-nav="shop" href="/catalog.html">Shop all</a>
+      <a data-nav="categories" href="/catalog.html#categories">Categories</a><a data-nav="collections" href="/collections.html">Collections</a>
+      <a data-nav="story" href="/#story">Our story</a><a data-nav="contact" href="/contact.html">Contact</a>
+      <a data-nav="wishlist" href="/wishlist.html">Wishlist</a><a data-nav="bag" href="/cart.html">Bag</a>
+      <a data-nav="account" href="/account.html">Account</a>
+    </nav>
+  </header>
+  <main id="main" class="catalog-layout">
+    <p class="eyebrow"><a href="/">The Assets Gallery</a> / Wishlist</p>
+    <h1>Your wishlist</h1>
+    <p class="catalog-description">Pieces saved for another visit.</p>
+    <p id="wishlistMessage" class="catalog-message" role="status" aria-live="polite"></p>
+    <div id="wishlistProducts" class="product-grid catalog-product-grid" aria-live="polite"></div>
+    <p id="wishlistEmpty" class="catalog-empty" hidden>Your wishlist is empty.</p>
+    <a class="cart-continue" href="/catalog.html">Continue exploring</a>
+  </main>
+  <footer class="catalog-footer"><a href="/shipping.html">Shipping</a><a href="/returns.html">Returns</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a></footer>
+  <script src="/js/icons.js"></script>
+  <script type="module" src="/js/store-nav.js"></script>
+  <script type="module" src="/js/wishlist.js"></script>
+</body>
+</html>

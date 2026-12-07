@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+node_modules/
+backend/database/*.db
+backend/database/*.db-*
+backend/database/*.sqlite*
+frontend/uploads/
+docs/

@@ -1,0 +1,89 @@
+[build]
+  publish = "frontend"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[functions]
+  # The Express app reads the static HTML (error pages, information pages) at runtime.
+  included_files = ["frontend/**", "backend/**"]
+  node_bundler = "esbuild"
+
+# Security headers for every response served from the CDN (static HTML/CSS/JS/images).
+# The CSP string must match backend/lib/security-headers.js (checked by `npm test`).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.public.blob.vercel-storage.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Strict-Transport-Security = "max-age=15552000"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/account.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/cart.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/checkout.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/wishlist.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/password-reset.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/verify-email.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+# 1) Storefront shells for dynamic URLs are served straight from the CDN. The page
+#    scripts read the slug from the URL and fetch data from /api/*, so these do not
+#    need the function. (Status 200 = rewrite; the browser URL is unchanged.)
+[[redirects]]
+  from = "/products/*"
+  to = "/product.html"
+  status = 200
+
+[[redirects]]
+  from = "/category/*"
+  to = "/catalog.html"
+  status = 200
+
+[[redirects]]
+  from = "/collections/*"
+  to = "/catalog.html"
+  status = 200
+
+# 2) Everything else that is not a real static file (the /api/* routes, robots.txt,
+#    sitemap.xml, information pages, and 404/500 handling) reaches the Express app.
+#    Netlify serves existing files from `frontend/` first, because this rule is not forced.
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200

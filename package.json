@@ -1,0 +1,37 @@
+{
+  "name": "the-assets-gallery",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node backend/server-postgres.js",
+    "dev": "node --watch backend/server-postgres.js",
+    "db:setup": "node scripts/setup-database.js",
+    "db:migrate:sqlite": "node scripts/migrate-sqlite-to-neon.js",
+    "test": "node tests/run-tests.js && node tests/run-async-tests.js",
+    "db:diagnose": "node scripts/diagnose-production.js",
+    "db:seed:samples": "node scripts/seed-sample-products.js",
+    "check:hygiene": "node scripts/check-project-hygiene.js",
+    "test:visual": "echo Start tests/visual/mock-server.js first, then: python3 tests/visual/responsive_audit.py && python3 tests/visual/interaction_tests.py"
+  },
+  "dependencies": {
+    "@sfpy/node-core": "^0.3.7",
+    "@vercel/blob": "^2.9.0",
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^18.0.10",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.3",
+    "pg": "^8.23.1",
+    "serverless-http": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=24 <27"
+  },
+  "overrides": {
+    "@vercel/oidc": {
+      "@vercel/cli-config": "0.3.8"
+    }
+  },
+  "description": "Netlify-ready e-commerce storefront with Express, PostgreSQL, Gmail SMTP and Safepay."
+}

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Administrator workspace for The Assets Gallery.">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Admin — The Assets Gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/global.css">
+</head>
+<body class="admin-page">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="admin-header">
+    <a class="nav-logo" href="/" aria-label="The Assets Gallery home"><img src="/assets/images/logo/brand-logo.jpeg" alt="The Assets Gallery"></a>
+    <div><p class="eyebrow">The Assets Gallery</p><h1>Administrator</h1></div>
+    <div class="admin-header-actions"><a class="back-link" href="/">View store</a><button class="profile-signout" id="adminSignout" type="button">Sign out</button></div>
+  </header>
+  <main id="main" class="admin-main">
+    <p class="admin-message" role="status" aria-live="polite"></p>
+    <nav class="admin-tabs" aria-label="Admin sections">
+      <button class="selected" aria-current="page" data-panel="dashboardPanel">Overview</button>
+      <button data-panel="productsPanel">Products & stock</button>
+      <button data-panel="categoriesPanel">Categories</button>
+      <button data-panel="collectionsPanel">Collections</button>
+      <button data-panel="ordersPanel">Orders</button>
+      <button data-panel="couponsPanel">Coupons</button>
+      <button data-panel="reviewsPanel">Product reviews</button>
+      <button data-panel="customersPanel">Customers</button>
+      <button data-panel="inventoryPanel">Inventory history</button>
+      <button data-panel="contactPanel">Contact messages</button>
+      <button data-panel="newsletterPanel">Newsletter</button>
+      <button data-panel="adminsPanel">Administrators</button>
+      <button data-panel="settingsPanel">Store settings</button>
+    </nav>
+    <section class="admin-panel" id="dashboardPanel" aria-labelledby="dashboardTitle">
+      <div class="admin-panel-head"><h2 id="dashboardTitle">Store overview</h2><button class="admin-secondary" id="refreshOverview" type="button">Refresh</button></div>
+      <div class="admin-stats" aria-live="polite">
+        <article><span>Revenue</span><strong id="statRevenue">—</strong><small>Excludes cancelled orders</small></article>
+        <article><span>Orders</span><strong id="statOrders">—</strong><small>Excludes cancelled orders</small></article>
+        <article><span>Customers</span><strong id="statCustomers">—</strong><small>Registered accounts</small></article>
+        <article><span>Active products</span><strong id="statProducts">—</strong><small>Visible in store</small></article>
+        <article><span>Awaiting payment / review</span><strong id="statPending">—</strong><small>Needs attention</small></article>
+        <article><span>In progress</span><strong id="statProcessing">—</strong><small>Confirmed to out for delivery</small></article>
+        <article><span>Delivered</span><strong id="statCompleted">—</strong><small>Completed orders</small></article>
+        <article><span>Low stock</span><strong id="statLowStock">—</strong><small>5 units or fewer</small></article>
+      </div>
+      <section class="admin-card" aria-labelledby="trendTitle">
+        <div class="admin-card-head"><h3 id="trendTitle">Sales, last 30 days</h3><span class="admin-help" id="trendSummary"></span></div>
+        <div id="salesTrend" class="admin-trend" role="img" aria-label="Daily revenue for the last 30 days"></div>
+      </section>
+      <div class="admin-dash-grid">
+        <section class="admin-card" aria-labelledby="recentOrdersTitle"><div class="admin-card-head"><h3 id="recentOrdersTitle">Recent orders</h3><button class="admin-link" type="button" data-goto="ordersPanel">View all</button></div><ul class="admin-mini-list" id="recentOrdersList"></ul></section>
+        <section class="admin-card" aria-labelledby="topProductsTitle"><div class="admin-card-head"><h3 id="topProductsTitle">Best-selling products</h3><button class="admin-link" type="button" data-goto="productsPanel">Products</button></div><ul class="admin-mini-list" id="topProductsList"></ul></section>
+        <section class="admin-card" aria-labelledby="lowStockTitle"><div class="admin-card-head"><h3 id="lowStockTitle">Low-stock products</h3><button class="admin-link" type="button" data-goto="productsPanel">Restock</button></div><ul class="admin-mini-list" id="lowStockList"></ul></section>
+        <section class="admin-card" aria-labelledby="recentCustomersTitle"><div class="admin-card-head"><h3 id="recentCustomersTitle">Newest customers</h3><button class="admin-link" type="button" data-goto="customersPanel">View all</button></div><ul class="admin-mini-list" id="recentCustomersList"></ul></section>
+      </div>
+    </section>
+    <section class="admin-panel" id="productsPanel" hidden>
+      <h2>Products & inventory</h2>
+      <form id="productForm" class="admin-form admin-product-form">
+        <label>Product name<input name="name" required></label>
+        <label>URL slug<input name="slug" required></label>
+        <label>SKU (optional)<input name="sku"></label>
+        <label>Category<select name="categoryId" required><option value="">Loading categories…</option></select></label>
+        <label>Collection(s)<select name="collectionIds" multiple size="3"></select></label>
+        <label>Price (PKR)<input name="price" type="number" min="1" step="1" required></label>
+        <label>Discount price (optional)<input name="discountPrice" type="number" min="1" step="1"></label>
+        <label>Quantity in stock<input name="stock" type="number" min="0" step="1" required></label>
+        <label class="admin-wide">Stock adjustment reason (required when quantity changes)<input name="stockReason" maxlength="160"></label>
+        <label class="admin-check"><input name="featured" type="checkbox"> Featured</label>
+        <label class="admin-check"><input name="bestSeller" type="checkbox"> Best seller</label>
+        <label class="admin-check"><input name="newArrival" type="checkbox"> New arrival</label>
+        <label class="admin-wide">Short description<input name="shortDescription" maxlength="240" required></label>
+        <label class="admin-wide">Description<textarea name="description" rows="3" required></textarea></label>
+        <label class="admin-wide">Product image (JPG, PNG or WebP; max 5 MB)<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+        <img id="productImagePreview" class="admin-image-preview admin-wide" alt="Preview of the selected product image" hidden>
+        <button class="gold-button" type="submit">Add product</button>
+      </form>
+      <div class="admin-toolbar" role="search" aria-label="Filter products">
+        <label>Search products<input id="productSearch" type="search" placeholder="Name, SKU or category" autocomplete="off"></label>
+        <label>Show<select id="productStatusFilter"><option value="">All products</option><option value="visible">Visible in store</option><option value="removed">Removed from store</option><option value="low">Low stock (5 or fewer)</option></select></label>
+        <p class="admin-help" id="productCount" aria-live="polite"></p>
+      </div>
+      <div id="productList" class="admin-list"></div>
+    </section>
+    <section class="admin-panel" id="categoriesPanel" hidden>
+      <h2>Product categories</h2>
+      <p class="admin-help">Categories are stored in the catalogue database. Products keep their assigned category; categories with assigned products cannot be deleted.</p>
+      <form id="categoryForm" class="admin-form">
+        <label>Category name<input name="name" required></label>
+        <label>URL slug<input name="slug" required></label>
+        <label class="admin-wide">Description<textarea name="description" rows="3" required></textarea></label>
+        <label class="admin-wide">Category image (JPG, PNG or WebP; max 5 MB)<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+        <label class="admin-check"><input name="active" type="checkbox" checked> Active</label>
+        <button class="gold-button" type="submit">Create category</button>
+      </form>
+      <div id="categoryList" class="admin-list"></div>
+    </section>
+    <section class="admin-panel" id="collectionsPanel" hidden>
+      <h2>Curated collections</h2>
+      <p class="admin-help">Create collections from real products and assign products in the product editor. Empty collections stay out of the storefront.</p>
+      <form id="collectionForm" class="admin-form">
+        <label>Collection name<input name="name" required></label>
+        <label>URL slug<input name="slug" required></label>
+        <label class="admin-wide">Description<textarea name="description" rows="3" required></textarea></label>
+        <label class="admin-wide">Collection image (JPG, PNG or WebP; max 5 MB)<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+        <label class="admin-check"><input name="active" type="checkbox" checked> Active</label>
+        <button class="gold-button" type="submit">Create collection</button>
+      </form>
+      <div id="collectionList" class="admin-list"></div>
+    </section>
+    <section class="admin-panel" id="ordersPanel" hidden>
+      <h2>Customer orders</h2>
+      <div class="admin-toolbar" role="search" aria-label="Filter orders">
+        <label>Search orders<input id="orderSearch" type="search" placeholder="Order number, name, email or phone" autocomplete="off"></label>
+        <label>Status<select id="orderStatusFilter"><option value="">All statuses</option><option value="pending_payment">Pending payment</option><option value="payment_review">Payment review</option><option value="confirmed">Confirmed</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="out_for_delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select></label>
+        <p class="admin-help" id="orderCount" aria-live="polite"></p>
+      </div>
+      <div id="orderList" class="admin-list"></div>
+    </section>
+    <section class="admin-panel" id="couponsPanel" hidden>
+      <h2>Discount coupons</h2>
+      <p class="admin-help">Discount eligibility and limits are rechecked on the server when an order is placed.</p>
+      <form id="couponForm" class="admin-form">
+        <h3 class="admin-wide" id="couponFormTitle">Create coupon</h3>
+        <input name="couponId" type="hidden">
+        <label>Coupon code<input name="code" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,39}" required></label>
+        <label>Discount type<select name="discountType" required><option value="percentage">Percentage</option><option value="fixed">Fixed PKR</option></select></label>
+        <label>Discount value<input name="discountValue" type="number" min="1" step="1" required></label>
+        <label>Minimum subtotal (PKR)<input name="minSubtotal" type="number" min="0" step="1" value="0" required></label>
+        <label>Maximum total uses (optional)<input name="maxUses" type="number" min="1" step="1"></label>
+        <label>Uses per customer (optional)<input name="maxUsesPerCustomer" type="number" min="1" step="1"></label>
+        <label>Starts on (optional)<input name="startsAt" type="date"></label>
+        <label>Expires on (optional)<input name="expiresAt" type="date"></label>
+        <label class="admin-check"><input name="active" type="checkbox" checked> Active</label>
+        <button class="gold-button" type="submit">Save coupon</button>
+        <button id="cancelCouponEdit" class="admin-secondary" type="button" hidden>Cancel edit</button>
+      </form>
+      <div id="couponList" class="admin-list"></div>
+    </section>
+    <section class="admin-panel" id="reviewsPanel" hidden>
+      <h2>Product reviews</h2>
+      <p class="admin-help">Only verified purchasers can submit reviews. Reviews stay private until approved here.</p>
+      <div id="reviewList" class="admin-list"></div>
+    </section>
+    <section class="admin-panel" id="customersPanel" hidden>
+      <h2>Customers</h2>
+      <div class="admin-toolbar" role="search" aria-label="Filter customers">
+        <label>Search customers<input id="customerSearch" type="search" placeholder="Name, email or phone" autocomplete="off"></label>
+        <p class="admin-help" id="customerCount" aria-live="polite"></p>
+      </div>
+      <div id="customerList" class="admin-list"></div>
+    </section>
+    <section class="admin-panel" id="inventoryPanel" hidden>
+      <h2>Inventory adjustment history</h2>
+      <div id="inventoryList" class="admin-list"></div>
+    </section>
+    <section class="admin-panel" id="contactPanel" hidden>
+      <h2>Contact messages</h2>
+      <div id="contactList" class="admin-list"></div>
+    </section>
+    <section class="admin-panel" id="newsletterPanel" hidden>
+      <h2>Newsletter subscribers</h2>
+      <p class="admin-help">Review recorded subscriptions and unsubscribe requests. Campaign sending is not configured in this panel.</p>
+      <div id="newsletterList" class="admin-list"></div>
+    </section>
+    <section class="admin-panel" id="adminsPanel" hidden>
+      <h2>Administrator access</h2>
+      <p class="admin-help">Create a new admin or promote an existing account. Use a unique password of at least 12 characters. Public signup cannot grant admin access.</p>
+      <form id="adminForm" class="admin-form">
+        <label>Name<input name="name" required></label>
+        <label>Email<input name="email" type="email" required></label>
+        <label>Password (12+ characters)<input name="password" type="password" minlength="12" autocomplete="new-password" required></label>
+        <button class="gold-button" type="submit">Save administrator</button>
+      </form>
+      <div id="adminList" class="admin-list"></div>
+    </section>
+    <section class="admin-panel" id="settingsPanel" hidden>
+      <h2>Store settings</h2>
+      <p class="admin-help">Credentials are encrypted in the local database with APP_ENCRYPTION_KEY. They are never sent back to this page. Leave a password/key blank to keep the current value.</p>
+      <p id="encryptionStatus" class="admin-status"></p>
+      <form id="settingsForm" class="admin-form">
+        <h3 class="admin-wide">Gmail / SMTP</h3>
+        <label>SMTP host<input name="smtpHost" placeholder="smtp.gmail.com"></label>
+        <label>SMTP port<input name="smtpPort" type="number" min="1" max="65535" placeholder="465"></label>
+        <label>SMTP account email<input name="smtpUser" type="email" autocomplete="username"></label>
+        <label>SMTP password / Google App Password<input name="smtpPassword" type="password" autocomplete="new-password"></label>
+        <label class="admin-wide">Sender address or display name<input name="smtpFrom" placeholder="Your verified sender address"></label>
+        <h3 class="admin-wide">Safepay hosted card checkout</h3>
+        <label>Environment<select name="safepayEnvironment"><option value="sandbox">Sandbox / test</option><option value="production">Production / live</option></select></label>
+        <label>Safepay API secret<input name="safepayApiSecret" type="password" autocomplete="new-password"></label>
+        <label>Merchant API key<input name="safepayMerchantKey" type="password" autocomplete="new-password"></label>
+        <label>Webhook signing secret<input name="safepayWebhookSecret" type="password" autocomplete="new-password"></label>
+        <h3 class="admin-wide">Shipping charges</h3>
+        <label>Shipping fee (Rs.)<input name="shippingFee" type="number" min="0" max="10000000" step="1" required></label>
+        <label>Free-shipping threshold (Rs.)<input name="freeShippingThreshold" type="number" min="0" max="10000000" step="1" required></label>
+        <p class="admin-help admin-wide">Set the threshold to 0 to disable free shipping. Confirm these amounts match your business policy before accepting orders.</p>
+        <div class="admin-wide admin-settings-actions">
+          <button class="gold-button" type="submit">Save encrypted settings</button>
+          <button class="admin-secondary" id="testEmail" type="button">Send SMTP test to configured account</button>
+        </div>
+      </form>
+      <div id="settingsSummary" class="admin-status"></div>
+    </section>
+  </main>
+  <script src="/js/icons.js"></script>
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

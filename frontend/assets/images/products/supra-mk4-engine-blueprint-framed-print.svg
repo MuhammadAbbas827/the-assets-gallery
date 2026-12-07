@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-labelledby="t d">
+<title id="t">Supra MK4</title><desc id="d">Original blueprint style line drawing of an inline-six engine in a black frame.</desc>
+<defs><linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8f877b"/><stop offset="1" stop-color="#5d574f"/></linearGradient>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#2b4a6f" stroke-opacity=".12"/></pattern></defs>
+<rect width="800" height="1000" fill="url(#wall)"/>
+<rect x="120" y="150" width="560" height="720" fill="#000" opacity=".25" transform="translate(14 16)"/>
+<rect x="120" y="150" width="560" height="720" fill="#0e0e0e"/>
+<rect x="150" y="180" width="500" height="660" fill="#f1ece0"/><rect x="150" y="180" width="500" height="660" fill="url(#grid)"/>
+<rect x="170" y="200" width="460" height="620" fill="none" stroke="#1d2f45" stroke-width="2"/>
+<text x="400" y="250" text-anchor="middle" font-family="Georgia,serif" font-size="30" letter-spacing="5" fill="#1d2f45">SUPRA MK4</text>
+<text x="400" y="278" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" letter-spacing="4" fill="#1d2f45" opacity=".7">2JZ-GTE · ENGINE BLUEPRINT</text>
+<g fill="none" stroke="#1d2f45" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="250" y="400" width="300" height="120" rx="8"/><path d="M270 400 V360 H320 V400 M340 400 V350 H390 V400 M410 400 V360 H460 V400 M480 400 V370 H530 V400"/>
+<circle cx="300" cy="580" r="42"/><circle cx="300" cy="580" r="16"/><circle cx="500" cy="580" r="30"/><path d="M342 580 H470 M300 520 V538 M500 520 V550"/>
+<path d="M250 440 H200 M550 440 H610 M250 480 H210 M550 480 H600"/><path d="M260 680 H540" stroke-width="1.4"/></g>
+<text x="400" y="790" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" letter-spacing="3" fill="#1d2f45" opacity=".75">THE ASSETS GALLERY · BLUEPRINT SERIES</text>
+</svg>

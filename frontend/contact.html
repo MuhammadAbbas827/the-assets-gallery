@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Contact The Assets Gallery with a question about a product or order.">
+  <title>Contact — The Assets Gallery</title>
+  <link rel="canonical" href="/contact.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/global.css">
+</head>
+<body class="catalog-page contact-page">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="checkout-header">
+    <a class="nav-logo" href="/" aria-label="The Assets Gallery home"><img src="/assets/images/logo/brand-logo.jpeg" alt="The Assets Gallery"></a>
+    <nav class="catalog-nav" aria-label="Store navigation">
+      <a data-nav="home" href="/">Home</a><a data-nav="shop" href="/catalog.html">Shop all</a>
+      <a data-nav="categories" href="/catalog.html#categories">Categories</a><a data-nav="collections" href="/collections.html">Collections</a>
+      <a data-nav="story" href="/#story">Our story</a><a data-nav="contact" href="/contact.html">Contact</a>
+      <a data-nav="wishlist" href="/wishlist.html">Wishlist</a><a data-nav="bag" href="/cart.html">Bag</a>
+      <a data-nav="account" href="/account.html">Account</a>
+    </nav>
+  </header>
+  <main id="main" class="catalog-layout">
+    <p class="eyebrow"><a href="/">The Assets Gallery</a> / Contact</p>
+    <div class="contact-layout">
+      <section>
+        <p class="eyebrow">Client care</p>
+        <h1>How can we help?</h1>
+        <p class="catalog-description">Send a question about a product, order, or the gallery. The team can review messages in the administrator panel.</p>
+      </section>
+      <form class="contact-form" id="contactForm">
+        <label>Name<input name="name" autocomplete="name" maxlength="120" required></label>
+        <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Subject<input name="subject" maxlength="160" required></label>
+        <label>Message<textarea name="message" rows="7" minlength="10" maxlength="5000" required></textarea></label>
+        <label class="contact-honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <button class="gold-button" type="submit">Send message</button>
+        <p id="contactMessage" class="catalog-message" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </main>
+  <footer class="catalog-footer"><a href="/shipping.html">Shipping</a><a href="/returns.html">Returns</a><a href="/faq.html">FAQ</a><a href="/privacy.html">Privacy</a></footer>
+  <script src="/js/icons.js"></script>
+  <script type="module" src="/js/store-nav.js"></script>
+  <script type="module" src="/js/contact.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Review the pieces in your shopping bag before checkout.">
+  <title>Your Bag — The Assets Gallery</title>
+  <link rel="canonical" href="/cart.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/global.css">
+</head>
+<body class="catalog-page">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="checkout-header">
+    <a class="nav-logo" href="/" aria-label="The Assets Gallery home"><img src="/assets/images/logo/brand-logo.jpeg" alt="The Assets Gallery"></a>
+    <nav class="catalog-nav" aria-label="Store navigation">
+      <a data-nav="home" href="/">Home</a><a data-nav="shop" href="/catalog.html">Shop all</a>
+      <a data-nav="categories" href="/catalog.html#categories">Categories</a><a data-nav="collections" href="/collections.html">Collections</a>
+      <a data-nav="story" href="/#story">Our story</a><a data-nav="contact" href="/contact.html">Contact</a>
+      <a data-nav="wishlist" href="/wishlist.html">Wishlist</a><a data-nav="bag" href="/cart.html">Bag</a>
+      <a data-nav="account" href="/account.html">Account</a>
+    </nav>
+  </header>
+  <main id="main" class="catalog-layout">
+    <p class="eyebrow"><a href="/">The Assets Gallery</a> / Your bag</p>
+    <h1>Your bag</h1>
+    <div class="cart-page-layout">
+      <div id="cartItems" class="cart-page-items" aria-live="polite"></div>
+      <aside class="cart-summary">
+        <h2>Order summary</h2>
+        <p><span>Subtotal</span><strong id="cartSubtotal">Rs. 0</strong></p>
+        <p class="cart-summary-note">Shipping and any applicable charges are confirmed at checkout.</p>
+        <a class="gold-button" id="cartCheckout" href="/checkout.html" aria-disabled="true">Continue to checkout</a>
+        <a class="cart-continue" href="/catalog.html">Continue shopping</a>
+      </aside>
+    </div>
+    <p id="cartMessage" class="catalog-message" role="status" aria-live="polite"></p>
+  </main>
+  <footer class="catalog-footer"><a href="/shipping.html">Shipping</a><a href="/returns.html">Returns</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a></footer>
+  <script src="/js/icons.js"></script>
+  <script type="module" src="/js/store-nav.js"></script>
+  <script type="module" src="/js/cart.js"></script>
+</body>
+</html>
