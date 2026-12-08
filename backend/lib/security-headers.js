@@ -7,7 +7,7 @@ const CSP = [
   "style-src 'self' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: https://*.public.blob.vercel-storage.com",
-  "connect-src 'self'",
+  "connect-src 'self' https://*.loca.lt",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
