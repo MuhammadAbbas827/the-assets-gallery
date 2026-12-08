@@ -472,3 +472,145 @@ if (window.tagMotion) {
 
 // Closed overlays start inert so keyboard users do not tab into invisible links.
 qs('.mobile-menu').inert = true; qs('.bag-drawer').inert = true; qs('.search-modal').inert = true;
+
+// --- The Assets Gallery AI Sales & Support Chatbot ---
+(function () {
+  const WEBHOOK_URL = "https://icy-onions-sink.loca.lt/webhook/assets-gallery-chat";
+  const sessionId = "tag-" + Math.random().toString(36).substring(2, 10);
+
+  const style = document.createElement("style");
+  style.textContent = `
+    #tag-chat-btn {
+      position: fixed; bottom: 22px; right: 22px; z-index: 99999;
+      width: 58px; height: 58px; border-radius: 50%;
+      background: #0d0d0d; border: 2px solid #f5b942; color: #f5b942;
+      font-size: 24px; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center;
+    }
+    #tag-chat-box {
+      position: fixed; bottom: 90px; right: 22px; z-index: 99999;
+      width: 340px; max-width: calc(100vw - 32px); height: 460px;
+      background: #111111; border: 1px solid #2a2a2a; border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.65); display: none;
+      flex-direction: column; overflow: hidden; font-family: sans-serif; color: #f3f4f6;
+    }
+    #tag-chat-header {
+      background: #181818; padding: 12px 14px; border-bottom: 1px solid #2a2a2a;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    #tag-chat-msgs {
+      flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    }
+    .tag-msg-bot {
+      align-self: flex-start; background: #1e1e1e; border: 1px solid #2e2e2e;
+      padding: 9px 12px; border-radius: 10px; max-width: 82%; font-size: 13.5px; line-height: 1.45;
+    }
+    .tag-msg-user {
+      align-self: flex-end; background: #f5b942; color: #111; font-weight: 500;
+      padding: 9px 12px; border-radius: 10px; max-width: 82%; font-size: 13.5px; line-height: 1.45;
+    }
+    #tag-quick-btns {
+      display: flex; gap: 6px; padding: 6px 10px; overflow-x: auto; border-top: 1px solid #222;
+    }
+    .tag-qbtn {
+      background: #1c1c1c; color: #e5e7eb; border: 1px solid #333; border-radius: 14px;
+      padding: 4px 10px; font-size: 11.5px; cursor: pointer; white-space: nowrap;
+    }
+    #tag-chat-form {
+      display: flex; gap: 6px; padding: 10px; border-top: 1px solid #262626; background: #141414;
+    }
+    #tag-chat-input {
+      flex: 1; background: #1c1c1c; border: 1px solid #333; border-radius: 8px;
+      padding: 8px 10px; color: #fff; font-size: 13px; outline: none;
+    }
+    #tag-chat-send {
+      background: #f5b942; color: #111; border: none; border-radius: 8px;
+      padding: 0 14px; font-weight: bold; cursor: pointer; font-size: 13px;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = `
+    <div id="tag-chat-box">
+      <div id="tag-chat-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="background:#f5b942;color:#111;font-weight:bold;padding:3px 6px;border-radius:6px;font-size:12px;">TAG</span>
+          <div>
+            <div style="font-size:13.5px;font-weight:bold;">The Assets Gallery</div>
+            <div style="font-size:11px;color:#22c55e;">● AI Sales & Support Online</div>
+          </div>
+        </div>
+        <button id="tag-chat-close" style="background:none;border:none;color:#aaa;font-size:16px;cursor:pointer;">✕</button>
+      </div>
+      <div id="tag-chat-msgs">
+        <div class="tag-msg-bot">Assalam-o-Alaikum! Welcome to The Assets Gallery. Aap mujhse 3D car wall frames ki prices, stock, delivery charges, ya order tracking ke baray mein kuch bhi pooch sakte hain!</div>
+      </div>
+      <div id="tag-quick-btns">
+        <button type="button" class="tag-qbtn" data-q="Frames aur prices bata dein">Frames & Prices</button>
+        <button type="button" class="tag-qbtn" data-q="Mera order track karna hai">Track Order</button>
+        <button type="button" class="tag-qbtn" data-q="Delivery charges kitne hain?">Delivery Charges</button>
+      </div>
+      <form id="tag-chat-form">
+        <input id="tag-chat-input" type="text" placeholder="Ask about frames, rates, or orders..." autocomplete="off" />
+        <button id="tag-chat-send" type="submit">Send</button>
+      </form>
+    </div>
+    <button id="tag-chat-btn" title="Chat with AI Assistant">💬</button>
+  `;
+  document.body.appendChild(wrapper);
+
+  const box = document.getElementById("tag-chat-box");
+  const btn = document.getElementById("tag-chat-btn");
+  const closeBtn = document.getElementById("tag-chat-close");
+  const msgs = document.getElementById("tag-chat-msgs");
+  const form = document.getElementById("tag-chat-form");
+  const input = document.getElementById("tag-chat-input");
+
+  btn.onclick = () => { box.style.display = box.style.display === "flex" ? "none" : "flex"; };
+  closeBtn.onclick = () => { box.style.display = "none"; };
+
+  function addMsg(text, cls) {
+    const div = document.createElement("div");
+    div.className = cls;
+    div.textContent = text;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    return div;
+  }
+
+  async function sendQuery(text) {
+    if (!text.trim()) return;
+    addMsg(text, "tag-msg-user");
+    input.value = "";
+    const typing = addMsg("Typing...", "tag-msg-bot");
+
+    try {
+      const res = await fetch(WEBHOOK_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Bypass-Tunnel-Reminder": "true"
+        },
+        body: JSON.stringify({
+          chatInput: text,
+          message: text,
+          sessionId: sessionId
+        })
+      });
+      const data = await res.json();
+      typing.textContent = data.output || data.reply || data.text || JSON.stringify(data);
+    } catch (e) {
+      typing.textContent = "Server se rabta nahi ho saka. Check karein ke n8n aur tunnel active hain.";
+    }
+  }
+
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    sendQuery(input.value);
+  };
+
+  document.querySelectorAll(".tag-qbtn").forEach((b) => {
+    b.onclick = () => sendQuery(b.getAttribute("data-q"));
+  });
+})();
