@@ -537,8 +537,7 @@ qs('.mobile-menu').inert = true; qs('.bag-drawer').inert = true; qs('.search-mod
       const res = await fetch(WEBHOOK_URL, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "Bypass-Tunnel-Reminder": "true"
+          "Content-Type": "text/plain"
         },
         body: JSON.stringify({
           chatInput: text,
