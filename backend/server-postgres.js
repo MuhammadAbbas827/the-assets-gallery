@@ -4548,6 +4548,27 @@ app.get('/sitemap.xml', async (_req, res) => {
   }
 });
 
+app.post('/api/chat', async (req, res) => {
+  try {
+    const n8nRes = await fetch('https://twenty-experts-raise.loca.lt/webhook/assets-gallery-chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Bypass-Tunnel-Reminder': 'true'
+      },
+      body: JSON.stringify(req.body || {})
+    });
+    const text = await n8nRes.text();
+    try {
+      res.status(n8nRes.status).json(JSON.parse(text));
+    } catch {
+      res.status(n8nRes.status).json({ output: text });
+    }
+  } catch (err) {
+    res.status(502).json({ output: 'n8n server se rabta nahi ho saka.' });
+  }
+});
+
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Endpoint not found' });
   res.status(404).sendFile(path.join(FRONTEND_DIR, 'not-found.html'));
