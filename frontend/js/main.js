@@ -475,7 +475,7 @@ qs('.mobile-menu').inert = true; qs('.bag-drawer').inert = true; qs('.search-mod
 
 // --- The Assets Gallery AI Sales & Support Chatbot ---
 (function () {
-  const WEBHOOK_URL = "https://icy-onions-sink.loca.lt/webhook/assets-gallery-chat";
+  const WEBHOOK_URL = "/api/chat";
   const sessionId = "tag-" + Math.random().toString(36).substring(2, 10);
 
   const wrapper = document.createElement("div");
@@ -537,7 +537,7 @@ qs('.mobile-menu').inert = true; qs('.bag-drawer').inert = true; qs('.search-mod
       const res = await fetch(WEBHOOK_URL, {
         method: "POST",
         headers: {
-          "Content-Type": "text/plain"
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
           chatInput: text,
