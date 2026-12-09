@@ -4550,7 +4550,7 @@ app.get('/sitemap.xml', async (_req, res) => {
 
 app.post('/api/chat', async (req, res) => {
   try {
-    const n8nRes = await fetch('https://little-moons-itch.loca.lt/webhook/assets-gallery-chat', {
+    const n8nRes = await fetch(' https://fifty-breads-lay.loca.lt/webhook/assets-gallery-chat', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
